@@ -1,0 +1,256 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local LocalPlayer = Players.LocalPlayer
+local Backpack = LocalPlayer:WaitForChild("Backpack")
+
+if game.CoreGui:FindFirstChild("PetDuperGUI") then
+    game.CoreGui.PetDuperGUI:Destroy()
+end
+
+local GUI = Instance.new("ScreenGui", game.CoreGui)
+GUI.Name = "PetDuperGUI"
+GUI.ResetOnSpawn = false
+
+local allowedPets = { "Raccoon", "Dragonfly", "Red Fox", "T-Rex", "Queen Bee", "Spinosaurus", "Mimic Octopus", "Fennec Fox", "Disco
+Bee", "Butterfly" }
+
+local function matchPet(name)
+    for _, pet in ipairs(allowedPets) do
+        if name:lower():find(pet:lower()) then
+            return true
+        end
+    end
+    return false
+end
+
+-- GUI Components
+local Logo = Instance.new("TextButton", GUI)
+Logo.Size = UDim2.new(0, 50, 0, 50)
+Logo.Position = UDim2.new(0, 20, 0.5, -25)
+Logo.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Logo.Text = "🦝"
+Logo.TextSize = 26
+Logo.Font = Enum.Font.GothamBold
+Logo.TextColor3 = Color3.new(1, 1, 1)
+Logo.ZIndex = 2
+Logo.Active = true
+Logo.Draggable = true
+Logo.Visible = false
+Instance.new("UICorner", Logo).CornerRadius = UDim.new(1, 0)
+
+local Frame = Instance.new("Frame", GUI)
+Frame.Size = UDim2.new(0, 360, 0, 270)
+Frame.Position = UDim2.new(0.5, -180, 0.5, -135)
+Frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+Frame.Active = true
+Frame.Draggable = true
+Frame.Visible = false
+Instance.new("UICorner", Frame).CornerRadius = UDim.new(0, 12)
+Instance.new("UIStroke", Frame).Color = Color3.new(1, 1, 1)
+
+local Title = Instance.new("TextLabel", Frame)
+Title.Size = UDim2.new(1, -20, 0, 40)
+Title.Position = UDim2.new(0, 10, 0, 10)
+Title.BackgroundTransparency = 1
+Title.Text = "Pet Cloner V1"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+
+local Close = Instance.new("TextButton", Frame)
+Close.Size = UDim2.new(0, 36, 0, 36)
+Close.Position = UDim2.new(1, -46, 0, 7)
+Close.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Close.Text = "X"
+Close.Font = Enum.Font.GothamBold
+Close.TextColor3 = Color3.new(1, 1, 1)
+Close.TextSize = 20
+Instance.new("UICorner", Close).CornerRadius = UDim.new(1, 0)
+
+local Minimize = Instance.new("TextButton", Frame)
+Minimize.Size = UDim2.new(0, 36, 0, 36)
+Minimize.Position = UDim2.new(1, -90, 0, 7)
+Minimize.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+Minimize.Text = "-"
+Minimize.Font = Enum.Font.GothamBold
+Minimize.TextColor3 = Color3.new(1, 1, 1)
+Minimize.TextSize = 22
+Instance.new("UICorner", Minimize).CornerRadius = UDim.new(1, 0)
+
+local Status = Instance.new("TextLabel", Frame)
+Status.Size = UDim2.new(1, -40, 0, 20)
+Status.Position = UDim2.new(0, 20, 0, 55)
+Status.BackgroundTransparency = 1
+Status.Text = "Checking pets..."
+Status.Font = Enum.Font.Gotham
+Status.TextSize = 14
+Status.TextColor3 = Color3.new(1, 1, 1)
+Status.TextXAlignment = Enum.TextXAlignment.Left
+
+local Line = Instance.new("Frame", Frame)
+Line.Size = UDim2.new(1, -40, 0, 1)
+Line.Position = UDim2.new(0, 20, 0, 75)
+Line.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+
+local Scroll = Instance.new("ScrollingFrame", Frame)
+Scroll.Size = UDim2.new(1, -40, 0, 120)
+Scroll.Position = UDim2.new(0, 20, 0, 85)
+Scroll.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 6
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+
+local Grid = Instance.new("UIGridLayout", Scroll)
+Grid.CellSize = UDim2.new(0, 100, 0, 35)
+Grid.CellPadding = UDim2.new(0, 10, 0, 10)
+
+local Bar = Instance.new("Frame", Frame)
+Bar.Size = UDim2.new(0.7, 0, 0, 14)
+Bar.Position = UDim2.new(0.15, 0, 1, -78)
+Bar.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+Bar.Visible = false
+Instance.new("UICorner", Bar).CornerRadius = UDim.new(1, 0)
+
+local BarFill = Instance.new("Frame", Bar)
+BarFill.Size = UDim2.new(0, 0, 1, 0)
+BarFill.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+BarFill.BorderSizePixel = 0
+Instance.new("UICorner", BarFill).CornerRadius = UDim.new(1, 0)
+
+local PercentLabel = Instance.new("TextLabel", Bar)
+PercentLabel.BackgroundTransparency = 1
+PercentLabel.Size = UDim2.new(1, 0, 1, 0)
+PercentLabel.Text = "0%"
+PercentLabel.Font = Enum.Font.GothamBold
+PercentLabel.TextSize = 12
+PercentLabel.TextColor3 = Color3.new(1, 1, 1)
+
+local Dupe = Instance.new("TextButton", Frame)
+Dupe.Size = UDim2.new(0.7, 0, 0, 36)
+Dupe.Position = UDim2.new(0.15, 0, 1, -65)
+Dupe.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Dupe.Text = "Dupe Selected Pet"
+Dupe.Font = Enum.Font.GothamSemibold
+Dupe.TextColor3 = Color3.fromRGB(20, 20, 20)
+Dupe.TextSize = 15
+Instance.new("UICorner", Dupe).CornerRadius = UDim.new(0, 10)
+
+local Footer = Instance.new("TextLabel", Frame)
+Footer.Size = UDim2.new(1, -20, 0, 18)
+Footer.Position = UDim2.new(0, 10, 1, -28)
+Footer.BackgroundTransparency = 1
+Footer.Text = "made by unknown scripts"
+Footer.Font = Enum.Font.Gotham
+Footer.TextSize = 11
+Footer.TextColor3 = Color3.fromRGB(180, 180, 180)
+Footer.TextXAlignment = Enum.TextXAlignment.Right
+
+-- Pet Logic
+local selectedPet
+local function rebuild()
+    selectedPet = nil
+    for _, c in ipairs(Scroll:GetChildren()) do
+        if c:IsA("TextButton") then c:Destroy() end
+    end
+    local found = false
+    for _, t in ipairs(Backpack:GetChildren()) do
+        if t:IsA("Tool") and matchPet(t.Name) then
+            found = true
+            local B = Instance.new("TextButton", Scroll)
+            B.Size = UDim2.new(0, 100, 0, 35)
+            B.Text = t.Name
+            B.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+            B.TextColor3 = Color3.new(1, 1, 1)
+            B.Font = Enum.Font.Gotham
+            B.TextScaled = true
+            B.TextWrapped = true
+            Instance.new("UICorner", B).CornerRadius = UDim.new(0, 8)
+            B.MouseButton1Click:Connect(function()
+                for _, btn in ipairs(Scroll:GetChildren()) do
+                    if btn:IsA("TextButton") then
+                        btn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+                        btn.TextColor3 = Color3.new(1, 1, 1)
+                    end
+                end
+                B.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+                B.TextColor3 = Color3.fromRGB(20, 20, 20)
+                selectedPet = t
+                Status.Text = "Ready to dupe: " .. t.Name
+            end)
+        end
+    end
+    Status.Text = found and "Select a divine pet to dupe" or "No divine pets found in your inventory"
+end
+
+Backpack.ChildAdded:Connect(rebuild)
+Backpack.ChildRemoved:Connect(rebuild)
+rebuild()
+
+-- Dupe Logic
+Dupe.MouseButton1Click:Connect(function()
+    if not selectedPet or not selectedPet:IsDescendantOf(Backpack) then
+        Status.Text = "Select a pet first!"
+        return
+    end
+
+    Dupe.Visible = false
+    Bar.Visible = true
+    BarFill.Size = UDim2.new(0, 0, 1, 0)
+    PercentLabel.Text = "0%"
+    Status.Text = "Duplicating..."
+
+    local duration = 120
+    local start = tick()
+    local conn
+    conn = RunService.RenderStepped:Connect(function()
+        local elapsed = tick() - start
+        local progress = math.clamp(elapsed / duration, 0, 1)
+        BarFill.Size = UDim2.new(progress, 0, 1, 0)
+        BarFill.BackgroundColor3 = Color3.fromHSV((tick() * 0.2) % 1, 1, 1)
+        PercentLabel.Text = math.floor(progress * 100) .. "%"
+        if progress >= 1 then
+            conn:Disconnect()
+            Bar.Visible = false
+            Dupe.Visible = true
+            local clone = selectedPet:Clone()
+            clone.Parent = Backpack
+            Status.Text = "Duplicated: " .. clone.Name
+            StarterGui:SetCore("SendNotification", {
+                Title = "Pet Duper",
+                Text = "Duplicated: " .. clone.Name,
+                Duration = 3
+            })
+        end
+    end)
+end)
+
+-- GUI Animations
+local isOpen = false
+local function openGUI()
+    if isOpen then return end
+    isOpen = true
+    Logo.Visible = false
+    Frame.Visible = true
+    Frame.BackgroundTransparency = 1
+    TweenService:Create(Frame, TweenInfo.new(0.3), { BackgroundTransparency = 0 }):Play()
+end
+
+local function closeGUI()
+    TweenService:Create(Frame, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+    task.delay(0.3, function()
+        Frame.Visible = false
+        Logo.Visible = true
+    end)
+    isOpen = false
+end
+
+Minimize.MouseButton1Click:Connect(closeGUI)
+Close.MouseButton1Click:Connect(function() GUI:Destroy() end)
+Logo.MouseButton1Click:Connect(openGUI)
+
+-- Auto-open
+openGUI()
